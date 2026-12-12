@@ -1059,18 +1059,7 @@ void app_main()
 	ESP_LOGI(TAG, "Date %s, Time: %s\n", __DATE__,__TIME__ );
 	ESP_LOGI(TAG, "Heap size: %d",xPortGetFreeHeapSize());
 
-	// lcd init
-	uint8_t rt;
-	option_get_lcd_info(&g_device->lcd_type,&rt);
-	ESP_LOGI(TAG,"LCD Type %d",g_device->lcd_type);
-	//lcd rotation
-	setRotat(rt) ;	
-	lcd_init(g_device->lcd_type);
-	ESP_LOGI(TAG, "Hardware init done...");
-
-	lcd_welcome("","");
-	lcd_welcome("","STARTING");
-	
+////////	
 	// volume
 	setIvol( g_device->vol);
 	ESP_LOGI(TAG, "Volume set to %d",g_device->vol);
@@ -1082,6 +1071,23 @@ void app_main()
 	
 	xTaskCreatePinnedToCore(uartInterfaceTask, "uartInterfaceTask", 2500, NULL, PRIO_UART, &pxCreatedTask,CPU_UART); 
 	ESP_LOGI(TAG, "%s task: %x","uartInterfaceTask",(unsigned int)pxCreatedTask);
+	
+/////////
+	// lcd init
+	uint8_t rt;
+	option_get_lcd_info(&g_device->lcd_type,&rt);
+	ESP_LOGI(TAG,"LCD Type %d",g_device->lcd_type);
+	//lcd rotation
+	setRotat(rt) ;
+	lcd_init(g_device->lcd_type);
+	
+	ESP_LOGI(TAG, "Hardware init done...");
+
+	lcd_welcome("","");
+	lcd_welcome("","STARTING");
+/////
+	
+	
 	
 //-----------------------------
 // start the network
@@ -1134,25 +1140,21 @@ void app_main()
 
 	//start tasks of KaRadio32
 	vTaskDelay(1);
-	
-	xTaskCreatePinnedToCore(clientTask, "clientTask", 4000, NULL, PRIO_CLIENT, &pxCreatedTask,CPU_CLIENT);
-
-//(clientTask, "clientTask", 3800, NULL, PRIO_CLIENT, &pxCreatedTask,CPU_CLIENT); 
-	ESP_LOGI(TAG, "%s task: %x","clientTask",(unsigned int)pxCreatedTask);	
-	vTaskDelay(1);
     xTaskCreatePinnedToCore(serversTask, "serversTask", 3100, NULL, PRIO_SERVER, &pxCreatedTask,CPU_SERVER); 
 	ESP_LOGI(TAG, "%s task: %x","serversTask",(unsigned int)pxCreatedTask);	
+	vTaskDelay(10);	xTaskCreatePinnedToCore(clientTask, "clientTask", 4000, NULL, PRIO_CLIENT, &pxCreatedTask,CPU_CLIENT);
+	ESP_LOGI(TAG, "%s task: %x","clientTask",(unsigned int)pxCreatedTask);	
 	vTaskDelay(1);
 	xTaskCreatePinnedToCore (task_addon, "task_addon", 2200, NULL, PRIO_ADDON, &pxCreatedTask,CPU_ADDON);  
 	ESP_LOGI(TAG, "%s task: %x","task_addon",(unsigned int)pxCreatedTask);	
 
-	vTaskDelay(60);// wait tasks init
+	vTaskDelay(40);// wait tasks init
 	ESP_LOGI(TAG," Init Done");
-	
 	setIvol( g_device->vol);
 	kprintf("READY. Type help for a list of commands\n");
 	// error log on telnet
 	esp_log_set_vprintf( (vprintf_like_t)lkprintf);
+	vTaskDelay(100);
 	//autostart		
 	autoPlay();
 // All done.

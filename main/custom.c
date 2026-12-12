@@ -10,13 +10,16 @@
 #include <string.h>
 #include "driver/gpio.h"
 #include "gpio.h"
+#include "freertos/task.h"
 #include "custom.h"
+#include "esp_log.h"
 #include "driver/ledc.h"
 /**********************
  *  STATIC VARIABLES
  **********************/
 static const int DUTY_MAX = 0x1fff;
 static const int LCD_BACKLIGHT_ON_VALUE = 1;
+#define TAG "CUSTOM"
 
 //#define gpioLedBacklight 5
 gpio_num_t lcdb;
@@ -27,18 +30,19 @@ gpio_num_t lcdb;
 // https://www.facebook.com/photo.php?fbid=1971836752872801&set=p.1971836752872801&type=3&ifg=1
  
 	 
-static void backlight_init()
+void backlight_init()
 {
 	//configure timer0
+	esp_err_t err;
 	ledc_timer_config_t ledc_timer;
 	memset(&ledc_timer, 0, sizeof(ledc_timer));
-
+	
 	ledc_timer.duty_resolution = LEDC_TIMER_13_BIT; //set timer counter bit number
 	ledc_timer.freq_hz = 5000;						//set frequency of pwm
 	ledc_timer.speed_mode = LEDC_LOW_SPEED_MODE;	//timer mode,
 	ledc_timer.timer_num = LEDC_TIMER_0;			//timer index
-
 	ledc_timer_config(&ledc_timer);
+
 
 	//set the configuration
 	ledc_channel_config_t ledc_channel;
@@ -62,9 +66,9 @@ static void backlight_init()
 
 	//initialize fade service.
 	ledc_fade_func_install(0);
-
 	// duty range is 0 ~ ((2**duty_resolution)-1)
-	ledc_set_fade_with_time(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, (LCD_BACKLIGHT_ON_VALUE) ? DUTY_MAX : 0, 500);
+	err = ledc_set_fade_with_time(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, (LCD_BACKLIGHT_ON_VALUE) ? DUTY_MAX : 0, 500);
+	ESP_LOGD(TAG,"ledc_set_fade_with_time err 0x%x",err);
 	ledc_fade_start(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, LEDC_FADE_NO_WAIT);
 	
 }
@@ -84,7 +88,10 @@ void backlight_percentage_set(int value)
 
 void LedBacklightInit()
 {
+//		vTaskDelay(1);	//mandatory but why!
+//		portYIELD_FROM_ISR();running
 	gpio_get_lcd_backlightl(&lcdb);
+	vTaskDelay(1);	//mandatory but why!
 	if (lcdb != GPIO_NONE)
 	{
 		gpio_output_conf(lcdb);

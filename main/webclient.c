@@ -31,8 +31,9 @@
 extern player_t* player_config;
 #define min(a, b) (((a) < (b)) ? (a) : (b))
 //2000 1440 1460 1436
-//#define RECEIVE 1440 2144
 #define RECEIVE 1440
+#define RECADD	20
+//#define RECEIVE 1440
 enum clientStatus cstatus;
 //static uint32_t metacount = 0;
 //static uint16_t metasize = 0;
@@ -81,14 +82,14 @@ void *incmalloc(size_t n)
 	ret = kmalloc(n);
 	if (ret == NULL) ESP_LOGV(TAG,strcMALLOC,n);
 //	if (n <4) printf("Client: incmalloc size:%d\n",n);
-	ESP_LOGV(TAG,"Client kmalloc after of %d bytes ret:%x  Heap size: %d",n,(int)ret,xPortGetFreeHeapSize( ));
+//	ESP_LOGV(TAG,"Client kmalloc after of %d bytes ret:%x  Heap size: %d",n,(int)ret,xPortGetFreeHeapSize( ));
 	return ret;
 }
 void incfree(void *p,const char* from)
 {
 	if (p != NULL) free(p);
 //	else printf ("Client incfree from %s NULL\n",from);
-	ESP_LOGV(TAG,"Client incfree of %x, from %s           Heap size: %d",(int)p,from,xPortGetFreeHeapSize( ));
+//	ESP_LOGV(TAG,"Client incfree of %x, from %s           Heap size: %d",(int)p,from,xPortGetFreeHeapSize( ));
 }
 
 
@@ -349,13 +350,13 @@ bool clientParsePlaylist(char* s)
 			while ((str[i] != 0x0a)&&(str[i] != 0x0d)&&(str[i] != 0)&&(str[i] != '"')&&(str[i] != '<')&&(j<PATHMAX)) {path[j] = str[i]; i++; j++;}
 			path[j] = 0;
 		}
+		ESP_LOGD(TAG,"parse str path %s",path);
 	}
-//	ESP_LOGV(TAG,"parse str path %s",path);
 
 	if (strncmp(url,"localhost",9)!=0) clientSetURL(url);
 	clientSetPath(path);
 	clientSetPort(atoi(port));
-	ESP_LOGV(TAG,"clientParsePlaylist: url: %s, path: %s, port: %s",url,path,port);
+	ESP_LOGD(TAG,"clientParsePlaylist: url: %s, path: %s, port: %s",url,path,port);
 	return true;
   }
   else
@@ -425,7 +426,7 @@ bool clientPrintMeta()
 	if (header.members.mArr[METADATA] != NULL)
 		kprintf("##CLI.META#: %s\n",header.members.mArr[METADATA]);
 	else
-		kprintf("##CLI.META#:%c", 0x0D);
+		kprintf("##CLI.META#:\n");
 
 	return true;
 }
@@ -788,7 +789,7 @@ bool clientParseHeader(char* s)
 	uint8_t header_num;
 	char *t;
 	bool ret = false;
-	ESP_LOGV(TAG,"ParseHeader: %s",s);
+//	ESP_LOGV(TAG,"ParseHeader: %s",s);
 	xSemaphoreTake(sHeader,portMAX_DELAY);
 	if ((cstatus != C_HEADER1)&& (cstatus != C_PLAYLIST))// not ended. dont clear
 	{
@@ -1057,16 +1058,15 @@ void clientReceiveCallback(int sockfd, char *pdata, int len)
 			cstatus = C_HEADER1;
 			do {
 				t1 = strstr(pdata, "\r\n\r\n"); // END OF HEADER
-				ESP_LOGV(TAG,"Header1 len: %d,  Header: %s",len,pdata);
 				if ((t1 != NULL) && (t1 <= pdata+len-4))
 				{
+						ESP_LOGV(TAG,"Header1: \n\r%s",pdata);
 						t2 = strstr(pdata, "Internal Server Error");
 						if (t2 != NULL)
 						{
 							ESP_LOGV(TAG,"Internal Server Error");
 							clientDisconnect("Internal Server Error");
 							cstatus = C_HEADER;
-
 						}
 						icyfound = 	clientParseHeader(pdata);
 						if(header.members.single.metaint > 0)
@@ -1087,7 +1087,7 @@ void clientReceiveCallback(int sockfd, char *pdata, int len)
 						if ( t2 != NULL)
 						{
 							while (len -(t1-pdata)<8) {
-								vTaskDelay(1);
+//								vTaskDelay(1);
 								int ilen;
 								if (https)
 								{
@@ -1116,8 +1116,9 @@ void clientReceiveCallback(int sockfd, char *pdata, int len)
 				} else
 				{
 					t1 = NULL;
-					if (i++ > 20) {clientDisconnect("header1");break;}
+					if (i++ > 2) {clientDisconnect("header1");break;}
 					vTaskDelay(1); //avoid watchdog is infernal loop
+					if (RECEIVE == len) {clientDisconnect("header12");break;}
 					
 					if (https)
 						bread = wolfSSL_read(ssl, pdata+len, RECEIVE-len);
@@ -1379,7 +1380,7 @@ ESP_LOGD(TAG,"mt2 len:%d, clen:%d, metad:%d, l:%d, inpdata:%x,  rest:%d",len,cle
 
 
 
-uint8_t bufrec[RECEIVE+20];
+uint8_t bufrec[RECEIVE+RECADD];
     /* declare wolfSSL objects */
     WOLFSSL_CTX *wctx;
     WOLFSSL *ssl;
@@ -1408,7 +1409,7 @@ void clientTask(void *pvParams) {
 	struct sockaddr_in dest;
 	int ret;
 
-	vTaskDelay(200);
+	vTaskDelay(100);
 	spiRamFifoInit();	
 
 	if (strlen(g_device->ua) == 0) strcpy(g_device->ua,"Karadio32/2.0");
@@ -1487,7 +1488,7 @@ void clientTask(void *pvParams) {
 				}
 
 //				printf("WebClient Socket connected\n");
-				memset(bufrec,0, RECEIVE+20);
+				memset(bufrec,0, RECEIVE+RECADD);
 
 				char *t0 = strstr(clientPath, ".m3u");
 				if (t0 == NULL)  t0 = strstr(clientPath, ".pls");
@@ -1524,48 +1525,47 @@ void clientTask(void *pvParams) {
 					ESP_LOGE(TAG,"Socket: %d  setsockopt: %d  errno:%d ",sockfd, SO_RCVTIMEO,errno);
 
 /// Wi-Fi QoS
-				const int ip_precedence_vi = 4;
+/*				const int ip_precedence_vi = 4;
 				const int ip_precedence_offset = 5;
 				int priority = (ip_precedence_vi << ip_precedence_offset);
 				if (setsockopt(sockfd, IPPROTO_IP, IP_TOS, &priority, sizeof(priority))< 0)
 					ESP_LOGE(TAG,"Socket: %d  setsockopt: %d  errno:%d ",sockfd, IP_TOS,errno);
 //////
+*/
 				cnterror = 0;			
 				wsMonitor();
 				ramSinit();
 				do
 				{
+//					kprintf("-");fflush(stdout);
 					if (https)
 					{
-//						int incr = 0;
-//						bytes_read = 0;
-//						while (( bytes_read <= 0 )&& (incr++ <2))
-						{	
-							bytes_read = wolfSSL_read(ssl, bufrec, RECEIVE);							
-							if ( bytes_read < 0 )
-							{   					    
-								int err;
-								char buffer[80];
-								err = wolfSSL_get_error(ssl, 0);
-								wolfSSL_ERR_error_string(err, buffer);
-								ESP_LOGW(TAG,"wolfSSL_read: %d, read: %s",err, buffer);
-								if (wolfSSL_want_read(ssl) == 1) bytes_read = 0;
-								vTaskDelay(10);
-							}	
-						}						
+
+						bytes_read = wolfSSL_read(ssl, bufrec, RECEIVE);							
+						if ( bytes_read < 0 )
+						{   					    
+//							int err;
+//							char buffer[80];
+//							err = wolfSSL_get_error(ssl, 0);
+//							wolfSSL_ERR_error_string(err, buffer);
+//							ESP_LOGW(TAG,"wolfSSL_read: %d, read: %s",err, buffer);
+							if (wolfSSL_want_read(ssl) == 1) bytes_read = 0;
+							//vTaskDelay2);
+						}	
 					}	
 					else
 					{
 						bytes_read = recvfrom(sockfd, bufrec,RECEIVE, 0, NULL, NULL);						
 						if ( bytes_read < 0 )
 						{
-							ESP_LOGE(TAG,"Socket: %d, read: %d, errno:%d ",sockfd, bytes_read,errno);
+//							ESP_LOGE(TAG,"Socket: %d, read: %d, errno:%d ",sockfd, bytes_read,errno);
 							if (errno == 11) bytes_read = 0;
 						}
 					}
 //if (bytes_read < 100 ) ESP_LOGD(TAG,"\nReceived: %s\n",bufrec);
 //	printf("Rec:%d\n%s\n",bytes_read,bufrec);
 //	printf(" %d ",bytes_read);	fflush(stdout);
+//					kprintf(" %d ",bytes_read);//	fflush(stdout);
 					if ( bytes_read > 0 )
 					{
 						cnterror = 0;
@@ -1574,8 +1574,8 @@ void clientTask(void *pvParams) {
 					else
 					{
 						ESP_LOGW(TAG,"No data in recv. Errno = %d, error count: %d",errno,++cnterror);
-						vTaskDelay(10);
-						if ((errno == 128)||(cnterror >= 10 )) break;
+						vTaskDelay(5);
+						if ((errno == 128)||(cnterror >= 2 )) break;
 					}
 					vTaskDelay(2); // >1 mandatory
 					// if a stop is asked

@@ -287,7 +287,7 @@ IRAM_ATTR  void ServiceAddon(void)
         timestamp++;  // time update  
 		if (timerLcdOut >0) timerLcdOut--; // 
 		timein++;
-		if ((timestamp % (10*DTIDLE))==0){ itAskTime=true;} // synchronise with ntp every x*DTIDLE
+		if ((timestamp % (2*DTIDLE))==0){ itAskTime=true;} // synchronise with ntp every x*DTIDLE
 		 
 		if (((timein % DTIDLE)==0)&&(!state)  ) {           
 			{itAskStime=true;timein = 0;} // start the time display when paused
@@ -624,7 +624,7 @@ if (isAdcBatt)
 
     out_state.millivolts = (int)(Vs * 1000);
     out_state.percentage = (int)((Vs - EmptyVoltage) / (FullVoltage - EmptyVoltage) * 100.0f);
-	ESP_LOGD(TAG,"ADC Batt: %d%%, millivolt: %d, Sample: %f, Value: %f ", out_state.percentage, out_state.millivolts ,adcSample, adc_value );
+//	ESP_LOGD(TAG,"ADC Batt: %d%%, millivolt: %d, Sample: %f, Value: %f ", out_state.percentage, out_state.millivolts ,adcSample, adc_value );
 
     if (out_state.percentage > 100)
         out_state.percentage = 100;

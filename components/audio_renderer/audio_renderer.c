@@ -262,14 +262,14 @@ static void IRAM_ATTR render_i2s_samples(char *buf, uint32_t buf_len, pcm_format
                     ; // workaround
                     /* low - high / low - high */
                     const char samp32[4] = {ptr_l[0], ptr_l[1], ptr_r[0], ptr_r[1]};
-					outBuf32[i] = (uint32_t)(*((uint32_t*)samp32));					
+					outBuf32[i] = *(int32_t *)(samp32);					
                     break;
 
                 case I2S_BITS_PER_SAMPLE_32BIT:
                     ; // workaround
 
                     const char samp64[8] = {0, 0, ptr_l[0], ptr_l[1], 0, 0, ptr_r[0], ptr_r[1]};					
-					outBuf64[i] = *((uint64_t*)samp64);
+					outBuf64[i] = *(int64_t *)(samp64);
                     break;
 
                 default:

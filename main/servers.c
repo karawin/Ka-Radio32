@@ -262,6 +262,7 @@ void serversTask(void* pvParams) {
 //						ESP_LOGV(TAG,strsTELNET,"Clear",errno); 
 					}
 				}
+				vTaskDelay(1);
 			} 
 			
 			
@@ -282,6 +283,7 @@ void serversTask(void* pvParams) {
 						ESP_LOGV(TAG,"Clear i: %d, socket: %d, errno: %d\n" ,i, sd,errno); 
 					}
 				}
+				vTaskDelay(1);
 			}    				
 						
 		}			

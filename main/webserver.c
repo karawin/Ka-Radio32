@@ -28,6 +28,7 @@
 
 
 #define TAG "webserver"
+#define  strsSOCKET   "Socket fails %s errno: %d\n"
 static char apMode[]= {"*Hidden*"};
 
 xSemaphoreHandle semfile = NULL ;
@@ -38,7 +39,6 @@ const char tryagain[] = {"try again"};
 const char lowmemory[]  = { "HTTP/1.1 500 Internal Server Error\r\nContent-Type: text/plain\r\nContent-Length: 11\r\n\r\nlow memory\n"};
 const char strsMALLOC[]  = {"WebServer inmalloc fails for %d\n"};
 const char strsMALLOC1[]  = {"WebServer %s kmalloc fails\n"};
-const char strsSOCKET[]  = {"WebServer Socket fails %s errno: %d\n"};
 const char strsID[]  = {"getstation, no id or Wrong id %d\n"};
 const char strsR13[]  = {"HTTP/1.1 200 OK\r\nContent-Type:application/json\r\nContent-Length:13\r\n\r\n{\"%s\":\"%c\"}"};
 const char strsICY[]  = {"HTTP/1.1 200 OK\r\nContent-Type:application/json\r\nContent-Length:%d\r\n\r\n{\"curst\":\"%s\",\"descr\":\"%s\",\"name\":\"%s\",\"bitr\":\"%s\",\"url1\":\"%s\",\"not1\":\"%s\",\"not2\":\"%s\",\"genre\":\"%s\",\"meta\":\"%s\",\"vol\":\"%s\",\"treb\":\"%s\",\"bass\":\"%s\",\"tfreq\":\"%s\",\"bfreq\":\"%s\",\"spac\":\"%s\",\"auto\":\"%c\"}"};
@@ -109,7 +109,6 @@ static void serveFile(char* name, int conn)
 	}
 	struct servFile* f = findFile(name);
 	ESP_LOGV(TAG,"find %s at %x",name,(int)f);
-	//ESP_LOGV(TAG,"Heap size: %d",xPortGetFreeHeapSize( ));
 	gpart = PART;
 	if(f != NULL)
 	{
@@ -292,7 +291,7 @@ static void theme() {
 void websockethandle(int socket, wsopcode_t opcode, uint8_t * payload, size_t length)
 {
 	//wsvol
-//	ESP_LOGV(TAG,"websocketHandle: %s",payload);
+//	ESP_LOGV(TAG," n: %s",payload);
 	if (strstr((char*)payload,"wsvol=")!= NULL)
 	{
 		char answer[17];
@@ -1008,11 +1007,12 @@ static bool httpServerHandleConnection(int conn, char* buf, uint16_t buflen) {
 //printf("httpServerHandleConnection  %20c \n",&buf);
 	if( (c = strstr(buf, "GET ")) != NULL)
 	{
-		ESP_LOGV(TAG,"GET socket:%d len: %d, str:\n%s",conn,buflen,buf);
+		ESP_LOGD(TAG,"GET socket:%d len: %d, str:\n%s",conn,buflen,buf);
 		if( ((d = strstr(buf,"Connection:")) !=NULL)&& ((d = strstr(d," Upgrade")) != NULL))
 		{  // a websocket request
 			websocketAccept(conn,buf,buflen);
-			ESP_LOGD(TAG,"websocketAccept socket: %d",conn);
+			ESP_LOGD(TAG,"websocketAccept: %d",conn);
+			vTaskDelay(1); //mandatory
 			return false;
 		} else
 		{
@@ -1069,7 +1069,6 @@ static bool httpServerHandleConnection(int conn, char* buf, uint16_t buflen) {
 					infree(param);
 					clientSetName("Instant Play",255);
 					clientConnectOnce();
-					vTaskDelay(1);
 				}
 // version command
 				param = strstr(c,"version") ;
@@ -1132,6 +1131,7 @@ static bool httpServerHandleConnection(int conn, char* buf, uint16_t buflen) {
 			handlePOST(fname, d_start, len, conn);
 		}
 	}
+	vTaskDelay(1); //mandatory
 	return true;
 }
 
@@ -1141,31 +1141,33 @@ static bool httpServerHandleConnection(int conn, char* buf, uint16_t buflen) {
 // Server child task to handle a request from a browser.
 void serverclientTask(void *pvParams) {
 	struct timeval timeout;
-    timeout.tv_sec = 6;
+    timeout.tv_sec = 8;
     timeout.tv_usec = 0;
 	int recbytes ,recb;
 	char  buf[DRECLEN];
 	portBASE_TYPE uxHighWaterMark;
 	int  client_sock =  (int)pvParams;
- //   char *buf = (char *)inmalloc(reclen);
 	bool result = true;
-
+	vTaskDelay(1);
 	if (buf != NULL)
 	{
 		memset(buf,0,DRECLEN);
 		if (setsockopt (client_sock, SOL_SOCKET, SO_RCVTIMEO, (char *)&timeout, sizeof(timeout)) < 0)
-			printf(strsSOCKET,"setsockopt",errno);
-
+		{	ESP_LOGE(TAG,strsSOCKET,"setsockopt",errno);
+			result = false;
+			vTaskDelay(10);
+		}
+		else
 		while (((recbytes = read(client_sock , buf, RECLEN)) != 0))
 		{ // For now we assume max. RECLEN bytes for request
 			if (recbytes < 0) {
 				break;
 				if (errno != EAGAIN )
 				{
-					printf(strsSOCKET,"client_sock",errno);
+					ESP_LOGE(TAG,strsSOCKET,"client_sock",errno);
 					vTaskDelay(10);
 					break;
-				} else {printf(strsSOCKET,tryagain,errno);break;}
+				} else {ESP_LOGE(TAG,strsSOCKET,tryagain,errno);break;}
 			}
 			char* bend = NULL;
 			do {
@@ -1182,14 +1184,13 @@ void serverclientTask(void *pvParams) {
 //printf ("Server: try receive more:%d bytes. , must be %d\n", recbytes,bend - buf +cl);
 							while(((recb = read(client_sock , buf+recbytes, cl))==0)||(errno == EAGAIN))
 							{
-								vTaskDelay(1);
 								if ((recb < 0)&&(errno != EAGAIN)) {
 									ESP_LOGE(TAG,"read fails 0  errno:%d",errno);
 									respKo(client_sock);
 									break;
 								} else recb = 0;
 							}
-//							printf ("Server: received more for end now: %d bytes\n", recbytes+recb);
+							vTaskDelay(1);
 							buf[recbytes+recb] = 0;
 							recbytes += recb;
 						}
@@ -1200,8 +1201,8 @@ void serverclientTask(void *pvParams) {
 //					printf ("Server: try receive more for end:%d bytes\n", recbytes);
 					while(((recb= read(client_sock , buf+recbytes, DRECLEN-recbytes))==0)||(errno == EAGAIN))
 					{
-						vTaskDelay(1);
-//						printf ("Server: received more for end now: %d bytes\n", recbytes+recb);
+						vTaskDelay(2);
+						ESP_LOGV(TAG,"Server: received more for end now: %d bytes\n", recbytes+recb);
 						if ((recb < 0)&&(errno != EAGAIN)) {
 							ESP_LOGE(TAG,"read fails 1  errno:%d",errno);
 							respKo(client_sock);
@@ -1218,10 +1219,8 @@ void serverclientTask(void *pvParams) {
 			{
 				break; // only a websocket created. exit without closing the socket
 			}
-			vTaskDelay(1);
 		}
-//		infree(buf);
-	} else  printf(strsMALLOC1,"buf");
+	} //else  printf(strsMALLOC1,"buf");
 	if (result)
 	{
 		int err;
@@ -1232,6 +1231,7 @@ void serverclientTask(void *pvParams) {
 //			printf ("closeERR:%d\n",err);
 		}
 	}
+	vTaskDelay(1);
 	xSemaphoreGive(semclient);
 	ESP_LOGV(TAG,"Give client_sock: %d",client_sock);
 	uxHighWaterMark = uxTaskGetStackHighWaterMark( NULL );

@@ -39,7 +39,7 @@ void ntpTask(void *pvParams) {
 bool ntp_get_time(struct tm **dt) {
 	struct timeval timeout; 
     timeout.tv_usec = 0;
-	timeout.tv_sec = 5; 
+	timeout.tv_sec = 6; 
 	int sockfd = 0;
 	ntp_t* ntp;
 	char *msg;

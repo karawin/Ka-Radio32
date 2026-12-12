@@ -291,7 +291,11 @@ void websocketparsedata(int socket, char* buf, int len)
         payload += 4;
     }	
 	 headerLen += header.payloadLen;	
-	while(headerLen > recbytes) recbytes += read(socket , buf+recbytes, MAXDATA-recbytes);
+	while(headerLen > recbytes) 
+	{
+		recbytes += read(socket , buf+recbytes, MAXDATA-recbytes);
+		vTaskDelay(1);
+	}
 //
 	if(header.payloadLen > 0) {		
 		if(header.mask) {
