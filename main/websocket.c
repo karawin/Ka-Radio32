@@ -24,7 +24,6 @@
 
 char strwMALLOC[]  = {"inwmalloc fails for %d\n"};
 char strwMALLOC1[]  = {"Websocket %s malloc fails\n"};
-char strwSOCKET[]  = {"Websocket socket fails %s errno: %d\n"};
 
 client_t webserverclients[NBCLIENT];
 //set of socket descriptors
@@ -336,13 +335,14 @@ void websocketparsedata(int socket, char* buf, int len)
 //write a txt data
 void websocketwrite(int socket, char* buf, int len)
 {
+	if (strstr(buf ,"wsrssi")==NULL) ESP_LOGI(TAG,"websocketwrite:\n %s",buf);
 	sendFrame(socket, WSop_text, (uint8_t *)buf , len );
 }	
 //broadcast a txt data to all clients
 void websocketbroadcast(char* buf, int len)
 {
 	int i ;
-	ESP_LOGV(TAG,"websocketbroadcast: %s",buf);
+	ESP_LOGV(TAG,"websocketbroadcast: \n%s",buf);
 	for (i = 0;i<NBCLIENT;i++)	
 		if (iswebsocket( webserverclients[i].socket))
 		{
@@ -353,7 +353,7 @@ void websocketbroadcast(char* buf, int len)
 void websocketlimitedbroadcast(int socket,char* buf, int len)
 {
 	int i ;
-	ESP_LOGV(TAG,"websocketlimitedbroadcast: %s",buf);
+	ESP_LOGV(TAG,"websocketlimitedbroadcast: \n%s",buf);
 	for (i = 0;i<NBCLIENT;i++)	
 		if (iswebsocket( webserverclients[i].socket))
 		{
@@ -387,7 +387,7 @@ int websocketRead(int conn)
 			{
 				if ((errno != 104 /*ECONNRESET*/ )&&(errno != 113 /*EHOSTUNREACH*/ ))
 				{
-					printf (strwSOCKET,"read", errno);
+					ESP_LOGI(TAG,"Websocket socket fails %s errno: %d","read", errno);
 					wsclientDisconnect(conn, 500,NULL,0);		
 				}
 				return recbytes;
@@ -395,6 +395,7 @@ int websocketRead(int conn)
 		}
 		if (recbytes > 0)
 		{
+//			ESP_LOGI(TAG,"websocketRead:\n%s",buf);
 			websocketparsedata(conn, buf, recbytes);
 		}
 	}

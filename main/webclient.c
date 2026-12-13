@@ -58,7 +58,7 @@ static char CLISTOP[]  = {"##CLI.STOPPED# from %s\n"};
 #define strcMALLOC  	"Client: incmalloc fails for %d"
 #define strcMALLOC1  	"%s kmalloc fails"
 
-#define URLMAX	256
+#define URLMAX	512
 #define PATHMAX	512
 
 static struct icyHeader header = {{{NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL}}};
@@ -395,7 +395,7 @@ static char* stringify(char* str,int len)
 					new[j++] = '\\';
 					new[j++] =(str)[i] ;
 				}
-				else 
+				else
 				if (str[i] == 0x09) {  // TAB
 					new[j++] = '\\';
 					new[j++] ='t' ;
@@ -657,7 +657,7 @@ static char* pseudoUtf8(char* str, int* len) //,int len)
 	char* new = incmalloc(strlen(str)+MOREU);
 	if (new != NULL)
 	{
-		ESP_LOGV(TAG,"pseudoUtf8: enter: \"%s\"",str);
+//ESP_LOGV(TAG,"pseudoUtf8: enter: \"%s\"",str);
 		int i=0 ,j =0;
 		for (i = 0;i< *len+10;i++) new[i] = 0;
 		for (i=0;i< *len;i++)
@@ -671,7 +671,7 @@ static char* pseudoUtf8(char* str, int* len) //,int len)
 		incfree(str,"str");
 		new = realloc(new,j+1); // adjust
 		*len = strlen(new);
-		ESP_LOGV(TAG,"pseudoUtf8: exit: \"%s\"",new);
+//ESP_LOGV(TAG,"pseudoUtf8: exit: \"%s\"",new);
 		return new;
 	} else
 	{
@@ -1534,6 +1534,7 @@ void clientTask(void *pvParams) {
 */
 				cnterror = 0;			
 				wsMonitor();
+				vTaskDelay(10);
 				ramSinit();
 				do
 				{
@@ -1662,7 +1663,7 @@ void clientTask(void *pvParams) {
 			}
 			vTaskDelay(2);
 			uxHighWaterMark = uxTaskGetStackHighWaterMark( NULL );
-			ESP_LOGI(TAG,"watermark : %x  %d",uxHighWaterMark,uxHighWaterMark);
+			ESP_LOGV(TAG,"watermark : %x  %d",uxHighWaterMark,uxHighWaterMark);
 		}
 	}
 }

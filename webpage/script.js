@@ -5,12 +5,18 @@ var auto,intervalid , intervalrssi  , timeid, websocket,urlmonitor , e, moniPlay
 const karadio = "Karadio32";
 const working = "Working.. Please Wait";
 
+//	setInterval(wsaskrssi, 5000); // start the rssi display
+//	websocket = new WebSocket("ws://"+window.location.host+"/");
+//	console.log("url:"+"ws://"+window.location.host+"/");
+		
 function openwebsocket(){	
-//	autoplay(); //to force the server socket to accept and open the web server client.
-	websocket = new WebSocket("ws://"+window.location.host+"/");
-	console.log("url:"+"ws://"+window.location.host+"/");
-	setInterval(wsaskrssi, 2000); // start the rssi display
-
+//	if (typeof websocket == 'undefined') 
+	{		
+		websocket = new WebSocket("ws://"+window.location.host+"/");
+		console.log("url:"+"ws://"+window.location.host+"/");
+		waitForSocketConnection(websocket, function(){  });
+	}
+		
 	websocket.onmessage = function (event) {
 	try{	
 		console.log("onmessage:"+event.data);
@@ -46,12 +52,15 @@ function openwebsocket(){
 		}
 		websocket.send("opencheck");
 		// setTimeout(wsaskrssi, 10000); // start the rssi display
+
 	}
 	websocket.onclose = function (event) {
 		console.log("onclose code: "+event.code);
 		console.log("onclose reason: "+event.reason);
 		if(!window.timerID){ /* avoid firing a new setInterval, after one has been done */
 		window.timerID=setInterval(function(){checkwebsocket()}, 1500);
+//		clearInterval(wsaskrssi);
+		openwebsocket();
 		}	
 	}	
 	websocket.onerror = function(event) {
@@ -134,7 +143,11 @@ function mvol($val){
 }	
 
 function checkwebsocket() {
-	if (typeof websocket == 'undefined') openwebsocket();	
+	if (typeof websocket == 'undefined') 
+	{
+		console.log("Websocket undefined");
+		openwebsocket();
+	}		
 	else 
 	{
 		if (websocket.readyState == websocket.CLOSED) openwebsocket();	
@@ -466,8 +479,23 @@ function refresh() {
 		xhr.open("POST","icy",false);
 		xhr.setRequestHeader(content,cjson);
 		xhr.send();
-		websocket.send("monitor");
+		
 	} catch(e){console.log("error"+e);}
+}
+// Make the function wait until the connection is made...
+function waitForSocketConnection(socket, callback){
+    setTimeout(
+        function () {
+            if (socket.readyState === 1) {
+                console.log("Connection is made")
+                if (callback != null){
+                    callback();
+                }
+            } else {
+                console.log("wait for connection...")
+                waitForSocketConnection(socket, callback);
+            }
+        }, 5); // wait 5 milisecond for the connection...
 }
 // change the theme
 function theme(){

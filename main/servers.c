@@ -283,9 +283,8 @@ void serversTask(void* pvParams) {
 						ESP_LOGV(TAG,"Clear i: %d, socket: %d, errno: %d\n" ,i, sd,errno); 
 					}
 				}
-				vTaskDelay(1);
-			}    				
-						
+				//vTaskDelay(1);
+			}    						
 		}			
 					
 	} 

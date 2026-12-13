@@ -353,7 +353,7 @@ void playStationInt(int sid) {
 	infree(si);
 	sprintf(answer,"{\"wsstation\":\"%d\"}",sid);
 	websocketbroadcast(answer, strlen(answer));
-	ESP_LOGI(TAG,"playstationInt: %d, g_device: %d",sid,g_device->currentstation);
+	ESP_LOGI(TAG,"playstationInt: %d, g_device: %d, Answer: %s",sid,g_device->currentstation, answer);
 	if (g_device->currentstation != sid)
 	{
 		g_device->currentstation = sid;
