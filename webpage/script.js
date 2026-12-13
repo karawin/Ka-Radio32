@@ -5,7 +5,7 @@ var auto,intervalid , intervalrssi  , timeid, websocket,urlmonitor , e, moniPlay
 const karadio = "Karadio32";
 const working = "Working.. Please Wait";
 
-//	setInterval(wsaskrssi, 5000); // start the rssi display
+	setInterval(wsaskrssi, 5000); // start the rssi display
 //	websocket = new WebSocket("ws://"+window.location.host+"/");
 //	console.log("url:"+"ws://"+window.location.host+"/");
 		
