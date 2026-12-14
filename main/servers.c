@@ -233,14 +233,14 @@ void serversTask(void* pvParams) {
 				{
 					ESP_LOGE(TAG,strsTELNET,"accept",errno);
 					close(telnetClient_sock);
-					vTaskDelay(50);					
+					vTaskDelay(20);					
 				} else
 				{
 					if (!telnetAccept(telnetClient_sock))
 					{
 						ESP_LOGE(TAG,strsTELNET,"Accept1n",errno);
 						close(telnetClient_sock);
-						vTaskDelay(50);	
+						vTaskDelay(20);	
 					}
 				}
 			} 			
@@ -262,7 +262,7 @@ void serversTask(void* pvParams) {
 //						ESP_LOGV(TAG,strsTELNET,"Clear",errno); 
 					}
 				}
-				vTaskDelay(1);
+//				vTaskDelay(1);
 			} 
 			
 			
@@ -283,7 +283,7 @@ void serversTask(void* pvParams) {
 						ESP_LOGV(TAG,"Clear i: %d, socket: %d, errno: %d\n" ,i, sd,errno); 
 					}
 				}
-				//vTaskDelay(1);
+				vTaskDelay(1);
 			}    						
 		}			
 					

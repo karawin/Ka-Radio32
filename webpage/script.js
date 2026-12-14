@@ -5,7 +5,7 @@ var auto,intervalid , intervalrssi  , timeid, websocket,urlmonitor , e, moniPlay
 const karadio = "Karadio32";
 const working = "Working.. Please Wait";
 
-	setInterval(wsaskrssi, 5000); // start the rssi display
+
 //	websocket = new WebSocket("ws://"+window.location.host+"/");
 //	console.log("url:"+"ws://"+window.location.host+"/");
 		
@@ -14,9 +14,8 @@ function openwebsocket(){
 	{		
 		websocket = new WebSocket("ws://"+window.location.host+"/");
 		console.log("url:"+"ws://"+window.location.host+"/");
-		waitForSocketConnection(websocket, function(){  });
-	}
-		
+	}	
+//	
 	websocket.onmessage = function (event) {
 	try{	
 		console.log("onmessage:"+event.data);
@@ -51,7 +50,6 @@ function openwebsocket(){
 			window.timerID=0;
 		}
 		websocket.send("opencheck");
-		// setTimeout(wsaskrssi, 10000); // start the rssi display
 
 	}
 	websocket.onclose = function (event) {
@@ -1537,6 +1535,7 @@ document.addEventListener("DOMContentLoaded", function() {
 	checkwebsocket();
 	promptworking("");
 	refresh();
+	setInterval(wsaskrssi, 5000); // start the rssi display
 	wifi(0) ;
 	hardware(0);
 	autostart();

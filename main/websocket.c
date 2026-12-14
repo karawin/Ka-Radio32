@@ -335,8 +335,11 @@ void websocketparsedata(int socket, char* buf, int len)
 //write a txt data
 void websocketwrite(int socket, char* buf, int len)
 {
+	errno = 0;
 	if (strstr(buf ,"wsrssi")==NULL) ESP_LOGI(TAG,"websocketwrite:\n %s",buf);
-	sendFrame(socket, WSop_text, (uint8_t *)buf , len );
+	sendFrame(socket, WSop_text, (uint8_t *)buf , len ); 
+	if (errno != 0) ESP_LOGI(TAG,"websocketwrite: error errno: %d\n",errno);
+//	vTaskDelay(5);
 }	
 //broadcast a txt data to all clients
 void websocketbroadcast(char* buf, int len)
