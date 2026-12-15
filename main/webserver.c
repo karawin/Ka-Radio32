@@ -331,7 +331,7 @@ void playStationInt(int sid) {
 	si = getStation(sid);
 
 	if(si != NULL &&si->domain && si->file) {
-			vTaskDelay(1);
+//			vTaskDelay(1);
 			clientSilentDisconnect();
 			ESP_LOGV(TAG,"playstationInt: %d, new station: %s",sid,si->name);
 			clientSetName(si->name,sid);
@@ -644,7 +644,7 @@ static void handlePOST(char* name, char* data, int data_size, int conn) {
 			ESP_LOGV(TAG,"save station return: %d, unb:%d, addr:%x",uid,unb,(int)si);
 			infree (si);
 			if (pState != getState())
-				if (pState) {clientConnect();vTaskDelay(100);}	 //we was playing so start again the play
+				if (pState) {clientConnect();vTaskDelay(10);}	 //we was playing so start again the play
 		}
 	} else if(strcmp(name, "/play") == 0) {
 		if(data_size > 4) {
@@ -1148,7 +1148,7 @@ void serverclientTask(void *pvParams) {
 	portBASE_TYPE uxHighWaterMark;
 	int  client_sock =  (int)pvParams;
 	bool result = true;
-	vTaskDelay(1);
+//	vTaskDelay(1);
 	if (buf != NULL)
 	{
 		memset(buf,0,DRECLEN);
@@ -1178,7 +1178,7 @@ void serverclientTask(void *pvParams) {
 					if (strstr(buf,"POST") ) //rest of post?
 					{
 						uint16_t cl = atoi(strstr(buf, "Content-Length: ")+16);
-						vTaskDelay(1);
+//						vTaskDelay(1);
 						if ((bend - buf +cl)> recbytes)
 						{
 //printf ("Server: try receive more:%d bytes. , must be %d\n", recbytes,bend - buf +cl);
@@ -1190,7 +1190,7 @@ void serverclientTask(void *pvParams) {
 									break;
 								} else recb = 0;
 							}
-							vTaskDelay(1);
+//							vTaskDelay(1);
 							buf[recbytes+recb] = 0;
 							recbytes += recb;
 						}
@@ -1231,7 +1231,7 @@ void serverclientTask(void *pvParams) {
 //			printf ("closeERR:%d\n",err);
 		}
 	}
-	vTaskDelay(1);
+//	vTaskDelay(1);
 	xSemaphoreGive(semclient);
 	ESP_LOGV(TAG,"Give client_sock: %d",client_sock);
 	uxHighWaterMark = uxTaskGetStackHighWaterMark( NULL );

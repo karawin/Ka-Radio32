@@ -28,6 +28,7 @@ char strwMALLOC1[]  = {"Websocket %s malloc fails\n"};
 client_t webserverclients[NBCLIENT];
 //set of socket descriptors
 fd_set readfds;
+static xSemaphoreHandle mux = NULL;
 
 void base64_encode_local(uint8_t *data, size_t length, char *output) {
     size_t olen = 0;
@@ -91,6 +92,8 @@ void websocketinit(void)
 	{
 		webserverclients[i].socket = -1;
 	}
+	if (mux == NULL)
+		mux=xSemaphoreCreateMutex();
 }
 ////////////////////////////////////////////////////////////////////////////////////////////
 // decode and build the accept answer to open the websocket
@@ -161,7 +164,6 @@ void websocketremoveclient(int socket)
 		if (webserverclients[i].socket == socket) 
 		{
 			webserverclients[i].socket = -1;
-//			printf("ws removeclient:%d removed\n",socket);
 			close(socket);
 			return;
 		}
@@ -293,7 +295,6 @@ void websocketparsedata(int socket, char* buf, int len)
 	while(headerLen > recbytes) 
 	{
 		recbytes += read(socket , buf+recbytes, MAXDATA-recbytes);
-		vTaskDelay(1);
 	}
 //
 	if(header.payloadLen > 0) {		
@@ -335,11 +336,10 @@ void websocketparsedata(int socket, char* buf, int len)
 //write a txt data
 void websocketwrite(int socket, char* buf, int len)
 {
-	errno = 0;
-	if (strstr(buf ,"wsrssi")==NULL) ESP_LOGI(TAG,"websocketwrite:\n %s",buf);
+	xSemaphoreTake(mux, portMAX_DELAY);
+//	if (strstr(buf ,"wsrssi")==NULL) ESP_LOGI(TAG,"websocketwrite:\n %s",buf);
 	sendFrame(socket, WSop_text, (uint8_t *)buf , len ); 
-	if (errno != 0) ESP_LOGI(TAG,"websocketwrite: error errno: %d\n",errno);
-//	vTaskDelay(5);
+	xSemaphoreGive(mux);
 }	
 //broadcast a txt data to all clients
 void websocketbroadcast(char* buf, int len)

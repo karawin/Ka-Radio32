@@ -54,8 +54,7 @@ void serversTask(void* pvParams) {
 	int	ret, sd;	
 
 	int i;
-//	telnetinit();
-//	websocketinit();
+
 	uxHighWaterMark = uxTaskGetStackHighWaterMark( NULL );
 	ESP_LOGD(TAG,"watermark: 0x%x  %d",uxHighWaterMark,uxHighWaterMark);
 	while(1)
@@ -70,20 +69,20 @@ void serversTask(void* pvParams) {
 		
         if (-1 == (telnetServer_sock = socket(AF_INET, SOCK_STREAM, 0))) {
 			ESP_LOGE(TAG,strsTELNET,strsocket, errno);
-			vTaskDelay(5);	
+			vTaskDelay(1);	
             break;
         }
 		ESP_LOGD(TAG,"telnetServer_sock socket: %d, errno: %d", telnetServer_sock, errno);
         if (-1 == bind(telnetServer_sock, (struct sockaddr *)(&tenetserver_addr), sizeof(struct sockaddr))) {
 			ESP_LOGE(TAG,strsTELNET,strbind, errno);
 			close(telnetServer_sock);
-			vTaskDelay(10);	
+			vTaskDelay(1);	
             break;
         }
         if (-1 == listen(telnetServer_sock, 5)) {
 			ESP_LOGE(TAG,strsTELNET,strlisten,errno);
 			close(telnetServer_sock);
-			vTaskDelay(10);	
+			vTaskDelay(1);	
             break;
         }
         telnetSin_size = sizeof(tenetclient_addr);	
@@ -102,20 +101,20 @@ void serversTask(void* pvParams) {
 
 		if (-1 == (server_sock = socket(AF_INET, SOCK_STREAM, 0))) {
 			ESP_LOGE(TAG,strsWSOCK, strsocket, errno);
-			vTaskDelay(5);	
+			vTaskDelay(1);	
 			break;
 		}
 		ESP_LOGD(TAG,"Webserver socket: %d, errno: %d", server_sock, errno);
 		if (-1 == bind(server_sock, (struct sockaddr *)(&server_addr), sizeof(struct sockaddr))) {
 			ESP_LOGE(TAG,strsWSOCK, strbind,errno);
 			close(server_sock);
-			vTaskDelay(10);	
+			vTaskDelay(1);	
             break;
 		}
 		if (-1 == listen(server_sock, 5)) {
 			ESP_LOGE(TAG,strsWSOCK,strlisten,errno);
 			close(server_sock);
-			vTaskDelay(10);	
+			vTaskDelay(1);	
 			break;
 		}
 		sin_size = sizeof(client_addr);
@@ -193,7 +192,7 @@ void serversTask(void* pvParams) {
 //				ESP_LOGV(TAG,"Server web accept, socket: %d.",server_sock);				
 				if ((client_sock = accept(server_sock, (struct sockaddr *) &client_addr, &sin_size)) < 0) {
 						ESP_LOGE(TAG,strsWSOCK,"accept",errno);
-						vTaskDelay(10);					
+						vTaskDelay(1);					
 				} else
 				{
 					while (1) 
@@ -255,14 +254,12 @@ void serversTask(void* pvParams) {
 					FD_CLR(sd , &readfds);  
 //					ESP_LOGV(TAG,"telnetclients .");	
 					ret =telnetRead(sd);
-//printf("Call telnetRead i: %d, socket: %d, ret: %d\n" ,i, sd,ret);  
 					if (ret == 0) 
 					{
 						telnetremoveclient(sd);						
 //						ESP_LOGV(TAG,strsTELNET,"Clear",errno); 
 					}
 				}
-//				vTaskDelay(1);
 			} 
 			
 			
@@ -274,9 +271,7 @@ void serversTask(void* pvParams) {
 				if ((sd!=-1) &&(FD_ISSET( sd , &readfds))) 
 				{
 					FD_CLR(sd , &readfds);  
-//					ESP_LOGV(TAG,"webserverclients.");
 					ret =websocketRead(sd);
-//					ESP_LOGV(TAG,"Call websocketRead i: %d, socket: %d, ret: %d" ,i, sd,ret);  
 					if (ret <= 0) 
 					{
 						websocketremoveclient(sd);						

@@ -88,8 +88,6 @@ void backlight_percentage_set(int value)
 
 void LedBacklightInit()
 {
-//		vTaskDelay(1);	//mandatory but why!
-//		portYIELD_FROM_ISR();running
 	gpio_get_lcd_backlightl(&lcdb);
 	vTaskDelay(1);	//mandatory but why!
 	if (lcdb != GPIO_NONE)

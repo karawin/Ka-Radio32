@@ -1525,13 +1525,13 @@ void clientTask(void *pvParams) {
 					ESP_LOGE(TAG,"Socket: %d  setsockopt: %d  errno:%d ",sockfd, SO_RCVTIMEO,errno);
 
 /// Wi-Fi QoS
-/*				const int ip_precedence_vi = 4;
+				const int ip_precedence_vi = 4;
 				const int ip_precedence_offset = 5;
 				int priority = (ip_precedence_vi << ip_precedence_offset);
 				if (setsockopt(sockfd, IPPROTO_IP, IP_TOS, &priority, sizeof(priority))< 0)
 					ESP_LOGE(TAG,"Socket: %d  setsockopt: %d  errno:%d ",sockfd, IP_TOS,errno);
 //////
-*/
+
 				cnterror = 0;			
 				wsMonitor();
 				vTaskDelay(10);

@@ -400,7 +400,7 @@ static esp_err_t event_handler(void *ctx, system_event_t *event)
 		if (wifiInitDone) 
 		{
 			clientSaveOneHeader("Wifi Connected.",18,METANAME);	
-			vTaskDelay(1000);
+			vTaskDelay(100);
 			autoPlay();
 			} // retry
 		else wifiInitDone = true;		break;
@@ -719,7 +719,7 @@ void start_network(){
 	}
 	
 	lcd_welcome(localIp,"IP found");
-	vTaskDelay(10);
+	vTaskDelay(1);
 	
 }
 
@@ -790,9 +790,6 @@ IRAM_ATTR void timerTask(void* p) {
 						}
 						ctimeMs = 0;			
 					} 							
-
-
-		
 		vTaskDelay(1);	
 	}
 //	printf("t0 end\n");
@@ -878,7 +875,7 @@ void autoPlay()
 		if ((g_device->autostart ==1)&&(g_device->currentstation != 0xFFFF))
 		{	
 			kprintf("autostart: playing:%d, currentstation:%d\n",g_device->autostart,g_device->currentstation);
-			vTaskDelay(10); // wait a bit
+			vTaskDelay(1); // wait a bit
 			playStationInt(g_device->currentstation);
 		} else clientSaveOneHeader("Ready",5,METANAME);			
 	}
@@ -1139,7 +1136,7 @@ void app_main()
     ESP_LOGI(TAG, "RAM left %d, Internal %u", esp_get_free_heap_size(),heap_caps_get_free_size(MALLOC_CAP_INTERNAL  | MALLOC_CAP_8BIT));
 
 	//start tasks of KaRadio32
-	vTaskDelay(1);
+//	vTaskDelay(1);
     xTaskCreatePinnedToCore(serversTask, "serversTask", 3100, NULL, PRIO_SERVER, &pxCreatedTask,CPU_SERVER); 
 	ESP_LOGI(TAG, "%s task: %x","serversTask",(unsigned int)pxCreatedTask);	
 	vTaskDelay(10);	xTaskCreatePinnedToCore(clientTask, "clientTask", 4000, NULL, PRIO_CLIENT, &pxCreatedTask,CPU_CLIENT);
@@ -1148,13 +1145,13 @@ void app_main()
 	xTaskCreatePinnedToCore (task_addon, "task_addon", 2200, NULL, PRIO_ADDON, &pxCreatedTask,CPU_ADDON);  
 	ESP_LOGI(TAG, "%s task: %x","task_addon",(unsigned int)pxCreatedTask);	
 
-	vTaskDelay(40);// wait tasks init
+	vTaskDelay(20);// wait tasks init
 	ESP_LOGI(TAG," Init Done");
 	setIvol( g_device->vol);
 	kprintf("READY. Type help for a list of commands\n");
 	// error log on telnet
 	esp_log_set_vprintf( (vprintf_like_t)lkprintf);
-	vTaskDelay(100);
+//	vTaskDelay(40);
 	//autostart		
 	autoPlay();
 // All done.
