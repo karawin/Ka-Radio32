@@ -1,5 +1,5 @@
 ## STATE
-Release 2.5 R2 Stable  
+Release 3.0 R0 Stable  
 ESP-IDF v3.3.6  
 
 See also the version for ESP-IDF v4.4 at    
